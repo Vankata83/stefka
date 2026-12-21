@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0d9488">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="application-name" content="График 8ч">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d9488'/%3E%3Crect x='10' y='16' width='44' height='38' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='16' width='44' height='12' rx='6' fill='%230f766e'/%3E%3Ccircle cx='21' cy='14' r='3.5' fill='%23ffffff'/%3E%3Ccircle cx='43' cy='14' r='3.5' fill='%23ffffff'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Arial,sans-serif' font-size='16' font-weight='bold' fill='%23115e59'%3E8%D1%87%3C/text%3E%3C/svg%3E">
+  <title>График на Стефка — 8 ч.</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #1a202c;
+      --muted: #5a6577;
+      --border: #d8dee8;
+      --accent: #0d9488;
+      --accent-hover: #0f766e;
+      --weekend-bg: #f1f5f9;
+      --holiday-bg: #fee2e2;
+      --holiday-text: #991b1b;
+      --comp-bg: #fef3c7;
+      --comp-text: #92400e;
+      --manual-bg: #e0e7ff;
+      --manual-text: #3730a3;
+      --ok: #15803d;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .badge-rule {
+      font-size: 0.82rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr 0.8fr 1.4fr;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 720px) {
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      .controls .full-mobile {
+        grid-column: 1 / -1;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+    }
+
+    .hint {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      background: #fafbfc;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .stat-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .stat-ok { color: var(--ok); }
+
+    .holidays-note {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+    }
+
+    .holidays-note strong { color: var(--text); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    button:hover {
+      background: #f1f5f9;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .toast {
+      font-size: 0.86rem;
+      color: var(--ok);
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .toast.show { opacity: 1; }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+    }
+
+    td.num, th.num {
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    tr.weekend { background: var(--weekend-bg); color: #475569; }
+    tr.holiday { background: var(--holiday-bg); color: var(--holiday-text); font-weight: 500; }
+    tr.comp { background: var(--comp-bg); color: var(--comp-text); font-weight: 500; }
+    tr.manual { background: var(--manual-bg); color: var(--manual-text); font-weight: 500; }
+
+    .print-title {
+      display: none;
+      margin: 0 0 8px 0;
+      font-size: 1.2rem;
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+        font-size: 11px;
+      }
+      .no-print { display: none !important; }
+      .print-title { display: block; }
+      .card {
+        border: none;
+        box-shadow: none;
+        padding: 0;
+        margin-bottom: 10px;
+      }
+      th, td {
+        padding: 4px 7px;
+        border: 1px solid #cbd5e1;
+      }
+      tr.weekend { background: #f1f5f9 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tr.holiday { background: #fee2e2 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tr.comp { background: #fef3c7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      tr.manual { background: #e0e7ff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="no-print">
+      <h1>График на Стефка — 8 ч./ден</h1>
+      <span class="badge-rule">Офлайн • чл. 154 КТ • 0% халюцинации</span>
+    </header>
+
+    <h2 class="print-title" id="printTitle">График</h2>
+
+    <div class="card no-print">
+      <div class="controls">
+        <div>
+          <label for="monthSelect">Месец</label>
+          <select id="monthSelect"></select>
+        </div>
+        <div>
+          <label for="yearInput">Година</label>
+          <input type="number" id="yearInput" min="2020" max="2100" step="1">
+        </div>
+        <div>
+          <label for="hoursPerDay">Часове на работен ден</label>
+          <input type="number" id="hoursPerDay" min="1" max="12" step="1" value="8">
+        </div>
+        <div class="full-mobile">
+          <label for="manualOff">Доп. неприсъствени дни (ПМС, по избор)</label>
+          <input type="text" id="manualOff" placeholder="напр. 31 или 2, 3">
+        </div>
+      </div>
+      <div class="hint">
+        Използва се официалният календар по чл. 154 КТ (вкл. православен Великден и компенсации при съвпадение със събота/неделя). <strong>31.12, 23.12, 02.01 и 01.11 са работни дни</strong>, освен ако не са уикенд или не ги впишеш ръчно при изрично ПМС на МС.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="stat-label">Общо часове за месеца</div>
+          <div class="stat-value stat-ok" id="sumTarget">160 ч.</div>
+          <div class="stat-sub" id="sumCheck">20 раб. дни × 8 ч.</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Работни дни</div>
+          <div class="stat-value" id="sumWorkDays">20</div>
+          <div class="stat-sub" id="sumBreakdown">Всеки работен ден: 8 ч.</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Почивни и празнични (0 ч.)</div>
+          <div class="stat-value" id="sumOffDays">11</div>
+          <div class="stat-sub" id="sumOffList">—</div>
+        </div>
+      </div>
+      <div class="holidays-note" id="holidaysNote"></div>
+    </div>
+
+    <div class="actions no-print">
+      <button class="primary" id="btnCopyTable">Копирай таблицата (Excel / Sheets)</button>
+      <button id="btnCopyHours">Копирай само колона „Часове“</button>
+      <button id="btnPrint">Печат / PDF</button>
+      <span class="toast" id="toast"></span>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table id="scheduleTable">
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Ден от седмицата</th>
+              <th>Статус / Основание</th>
+              <th class="num">Часове</th>
+              <th class="num">Натрупани</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const MONTHS_BG = [
+      "Януари", "Февруари", "Март", "Април", "Май", "Юни",
+      "Юли", "Август", "Септември", "Октомври", "Ноември", "Декември"
+    ];
+
+    const DAYS_BG = [
+      "Неделя", "Понеделник", "Вторник", "Сряда", "Четвъртък", "Петък", "Събота"
+    ];
+
+    const FIXED_HOLIDAYS = {
+      "01-01": "Нова година",
+      "03-03": "Ден на Освобождението",
+      "05-01": "Ден на труда",
+      "05-06": "Гергьовден (Ден на храбростта)",
+      "05-24": "Ден на св. св. Кирил и Методий",
+      "09-06": "Ден на Съединението",
+      "09-22": "Ден на Независимостта",
+      "12-24": "Бъдни вечер",
+      "12-25": "Рождество Христово (Първи ден)",
+      "12-26": "Рождество Христово (Втори ден)"
+    };
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function dateKey(dt) {
+      return `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+    }
+
+    function addDaysUTC(dt, days) {
+      const next = new Date(dt.getTime());
+      next.setUTCDate(next.getUTCDate() + days);
+      return next;
+    }
+
+    function getOrthodoxEasterUTC(year) {
+      const a = year % 4;
+      const b = year % 7;
+      const c = year % 19;
+      const d = (19 * c + 15) % 30;
+      const e = (2 * a + 4 * b - d + 34) % 7;
+      const jMonth = Math.floor((d + e + 114) / 31);
+      const jDay = ((d + e + 114) % 31) + 1;
+      const diff = Math.floor(year / 100) - Math.floor(year / 400) - 2;
+      return addDaysUTC(new Date(Date.UTC(year, jMonth - 1, jDay)), diff);
+    }
+
+    function buildYearCalendarInfo(year) {
+      const holidays = new Map();
+      const compensations = new Map();
+
+      for (const [mmdd, name] of Object.entries(FIXED_HOLIDAYS)) {
+        const [m, d] = mmdd.split("-").map(Number);
+        const dt = new Date(Date.UTC(year, m - 1, d));
+        holidays.set(dateKey(dt), { name, isEaster: false, dt });
+      }
+
+      const easterSun = getOrthodoxEasterUTC(year);
+      const easterDays = [
+        { offset: -2, name: "Велики петък" },
+        { offset: -1, name: "Велика събота" },
+        { offset: 0,  name: "Великден (първи ден)" },
+        { offset: 1,  name: "Великден (втори ден)" }
+      ];
+      for (const ed of easterDays) {
+        const dt = addDaysUTC(easterSun, ed.offset);
+        holidays.set(dateKey(dt), { name: ed.name, isEaster: true, dt });
+      }
+
+      const sortedNonEaster = Array.from(holidays.values())
+        .filter(h => !h.isEaster)
+        .sort((x, y) => x.dt - y.dt);
+
+      for (const h of sortedNonEaster) {
+        const wd = h.dt.getUTCDay();
+        if (wd === 0 || wd === 6) {
+          let candidate = addDaysUTC(h.dt, 1);
+          while (
+            candidate.getUTCDay() === 0 ||
+            candidate.getUTCDay() === 6 ||
+            holidays.has(dateKey(candidate)) ||
+            compensations.has(dateKey(candidate))
+          ) {
+            candidate = addDaysUTC(candidate, 1);
+          }
+          const origStr = `${pad2(h.dt.getUTCDate())}.${pad2(h.dt.getUTCMonth() + 1)} (${DAYS_BG[wd].toLowerCase()})`;
+          compensations.set(dateKey(candidate), {
+            reason: `Компенсация по чл. 154, ал. 2 КТ за ${origStr}`
+          });
+        }
+      }
+
+      return { holidays, compensations };
+    }
+
+    function parseManualOff(text, maxDay) {
+      const set = new Set();
+      if (!text.trim()) return set;
+      for (const p of text.split(/[,\s;]+/)) {
+        const n = Number(p);
+        if (Number.isInteger(n) && n >= 1 && n <= maxDay) set.add(n);
+      }
+      return set;
+    }
+
+    function generateSchedule(year, month, hoursPerDay, manualOffSet) {
+      const { holidays, compensations } = buildYearCalendarInfo(year);
+      const numDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+      const rows = [];
+      const offDates = [];
+      const monthHighlights = [];
+      let W = 0;
+      let cum = 0;
+
+      for (let d = 1; d <= numDays; d++) {
+        const dt = new Date(Date.UTC(year, month - 1, d));
+        const key = dateKey(dt);
+        const wd = dt.getUTCDay();
+        const isWeekend = wd === 0 || wd === 6;
+
+        let kind = "work";
+        let status = "Работен ден";
+
+        if (holidays.has(key)) {
+          kind = "holiday";
+          const h = holidays.get(key);
+          status = `Официален празник — ${h.name} (чл. 154, ал. 1 КТ)`;
+          monthHighlights.push(`${pad2(d)}.${pad2(month)} — ${h.name}${isWeekend ? " (" + DAYS_BG[wd].toLowerCase() + ")" : ""}`);
+        } else if (compensations.has(key)) {
+          kind = "comp";
+          status = compensations.get(key).reason;
+          monthHighlights.push(`${pad2(d)}.${pad2(month)} — ${status}`);
+        } else if (manualOffSet.has(d)) {
+          kind = "manual";
+          status = "Извънреден неприсъствен ден (ръчно / ПМС)";
+          monthHighlights.push(`${pad2(d)}.${pad2(month)} — ръчно / ПМС`);
+        } else if (isWeekend) {
+          kind = "weekend";
+          status = `Почивен ден (${DAYS_BG[wd]})`;
+        }
+
+        const hours = kind === "work" ? hoursPerDay : 0;
+        if (kind === "work") W++;
+        else offDates.push(d);
+
+        cum += hours;
+        rows.push({
+          day: d,
+          dateStr: `${pad2(d)}.${pad2(month)}.${year}`,
+          dayName: DAYS_BG[wd],
+          kind,
+          status,
+          hours,
+          cumulative: cum
+        });
+      }
+
+      return { rows, W, offDates, totalHours: cum, hoursPerDay, monthHighlights };
+    }
+
+    const monthSelect = document.getElementById("monthSelect");
+    const yearInput = document.getElementById("yearInput");
+    const hoursPerDayInput = document.getElementById("hoursPerDay");
+    const manualOffInput = document.getElementById("manualOff");
+    const scheduleBody = document.getElementById("scheduleBody");
+    const toast = document.getElementById("toast");
+
+    let currentRows = [];
+
+    MONTHS_BG.forEach((name, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx + 1;
+      opt.textContent = name;
+      monthSelect.appendChild(opt);
+    });
+
+    const now = new Date();
+    monthSelect.value = String(now.getMonth() + 1);
+    yearInput.value = String(now.getFullYear());
+
+    function render() {
+      const month = Number(monthSelect.value);
+      const year = Math.min(2100, Math.max(2020, Number(yearInput.value) || now.getFullYear()));
+      const hoursPerDay = Math.min(12, Math.max(1, Number(hoursPerDayInput.value) || 8));
+      const numDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      const manualOffSet = parseManualOff(manualOffInput.value, numDays);
+
+      const res = generateSchedule(year, month, hoursPerDay, manualOffSet);
+      currentRows = res.rows;
+
+      document.getElementById("printTitle").textContent =
+        `График на Стефка — ${MONTHS_BG[month - 1]} ${year} г. (${res.totalHours} ч. / ${res.W} раб. дни)`;
+
+      document.getElementById("sumTarget").textContent = `${res.totalHours} ч.`;
+      document.getElementById("sumCheck").textContent = `${res.W} раб. дни × ${res.hoursPerDay} ч.`;
+
+      document.getElementById("sumWorkDays").textContent = String(res.W);
+      document.getElementById("sumBreakdown").textContent = `Всеки работен ден: ${res.hoursPerDay} ч.`;
+
+      document.getElementById("sumOffDays").textContent = String(res.offDates.length);
+      document.getElementById("sumOffList").textContent =
+        res.offDates.length ? `Дати: ${res.offDates.join(", ")}` : "Няма";
+
+      const hNote = document.getElementById("holidaysNote");
+      if (res.monthHighlights.length) {
+        hNote.innerHTML = `<strong>Празници / компенсации през ${MONTHS_BG[month - 1].toLowerCase()} ${year}:</strong> ${res.monthHighlights.join(" • ")}`;
+      } else {
+        hNote.innerHTML = `<strong>Празници / компенсации през ${MONTHS_BG[month - 1].toLowerCase()} ${year}:</strong> Няма официални празници по чл. 154 КТ.`;
+      }
+
+      scheduleBody.innerHTML = "";
+      for (const r of res.rows) {
+        const tr = document.createElement("tr");
+        if (r.kind !== "work") tr.className = r.kind;
+        tr.innerHTML = `
+          <td>${r.dateStr}</td>
+          <td>${r.dayName}</td>
+          <td>${r.status}</td>
+          <td class="num"><strong>${r.hours}</strong></td>
+          <td class="num">${r.cumulative}</td>
+        `;
+        scheduleBody.appendChild(tr);
+      }
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2500);
+    }
+
+    function copyText(text, msg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => showToast(msg)).catch(() => fallbackCopy(text, msg));
+      } else {
+        fallbackCopy(text, msg);
+      }
+    }
+
+    function fallbackCopy(text, msg) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand("copy");
+        showToast(msg);
+      } catch (e) {
+        showToast("Грешка при копиране — маркирай таблицата ръчно.");
+      }
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById("btnCopyTable").addEventListener("click", () => {
+      const header = ["Дата", "Ден от седмицата", "Статус / Основание", "Часове", "Натрупани часове"].join("\t");
+      const lines = currentRows.map(r => [r.dateStr, r.dayName, r.status, r.hours, r.cumulative].join("\t"));
+      copyText([header, ...lines].join("\n"), "Таблицата е копирана (готова за Excel / Sheets).");
+    });
+
+    document.getElementById("btnCopyHours").addEventListener("click", () => {
+      copyText(currentRows.map(r => String(r.hours)).join("\n"), "Копирана е само колоната с часове.");
+    });
+
+    document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+    [monthSelect, yearInput, hoursPerDayInput, manualOffInput].forEach(el => {
+      el.addEventListener("input", render);
+      el.addEventListener("change", render);
+    });
+
+    render();
+
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

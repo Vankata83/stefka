@@ -1,0 +1,26 @@
+{
+  "name": "График на Стефка — 8 ч.",
+  "short_name": "График 8ч",
+  "description": "Офлайн калкулатор за месечен работен график по чл. 154 КТ (8 ч. на работен ден)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f9",
+  "theme_color": "#0d9488",
+  "lang": "bg",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
