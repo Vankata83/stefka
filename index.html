@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0d9488">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="application-name" content="График 8ч">
+  <meta name="application-name" content="График 161ч">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d9488'/%3E%3Crect x='10' y='16' width='44' height='38' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='16' width='44' height='12' rx='6' fill='%230f766e'/%3E%3Ccircle cx='21' cy='14' r='3.5' fill='%23ffffff'/%3E%3Ccircle cx='43' cy='14' r='3.5' fill='%23ffffff'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Arial,sans-serif' font-size='16' font-weight='bold' fill='%23115e59'%3E8%D1%87%3C/text%3E%3C/svg%3E">
-  <title>График на Стефка — 8 ч.</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d9488'/%3E%3Crect x='10' y='16' width='44' height='38' rx='6' fill='%23ffffff'/%3E%3Crect x='10' y='16' width='44' height='12' rx='6' fill='%230f766e'/%3E%3Ccircle cx='21' cy='14' r='3.5' fill='%23ffffff'/%3E%3Ccircle cx='43' cy='14' r='3.5' fill='%23ffffff'/%3E%3Ctext x='32' y='45' text-anchor='middle' font-family='Arial,sans-serif' font-size='14' font-weight='bold' fill='%23115e59'%3E161%3C/text%3E%3C/svg%3E">
+  <title>График на Стефка — 161 ч.</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -27,6 +27,7 @@
       --manual-bg: #e0e7ff;
       --manual-text: #3730a3;
       --ok: #15803d;
+      --warn: #b45309;
     }
 
     * { box-sizing: border-box; }
@@ -80,7 +81,7 @@
 
     .controls {
       display: grid;
-      grid-template-columns: 1.2fr 0.8fr 0.8fr 1.4fr;
+      grid-template-columns: 1.2fr 0.8fr 0.9fr 1.3fr;
       gap: 12px;
       align-items: end;
     }
@@ -162,6 +163,7 @@
     }
 
     .stat-ok { color: var(--ok); }
+    .stat-warn { color: var(--warn); }
 
     .holidays-note {
       margin-top: 12px;
@@ -286,7 +288,7 @@
 <body>
   <div class="container">
     <header class="no-print">
-      <h1>График на Стефка — 8 ч./ден</h1>
+      <h1 id="pageTitle">График на Стефка — 161 ч.</h1>
       <span class="badge-rule">Офлайн • чл. 154 КТ • 0% халюцинации</span>
     </header>
 
@@ -303,8 +305,8 @@
           <input type="number" id="yearInput" min="2020" max="2100" step="1">
         </div>
         <div>
-          <label for="hoursPerDay">Часове на работен ден</label>
-          <input type="number" id="hoursPerDay" min="1" max="12" step="1" value="8">
+          <label for="targetHours">Целеви часове / месец</label>
+          <input type="number" id="targetHours" min="1" max="300" step="1" value="161">
         </div>
         <div class="full-mobile">
           <label for="manualOff">Доп. неприсъствени дни (ПМС, по избор)</label>
@@ -321,12 +323,12 @@
         <div class="stat">
           <div class="stat-label">Общо часове за месеца</div>
           <div class="stat-value stat-ok" id="sumTarget">161 ч.</div>
-          <div class="stat-sub" id="sumCheck">20 раб. дни × 8 ч.</div>
+          <div class="stat-sub" id="sumCheck">Цел: 161 ч.</div>
         </div>
         <div class="stat">
           <div class="stat-label">Работни дни</div>
           <div class="stat-value" id="sumWorkDays">20</div>
-          <div class="stat-sub" id="sumBreakdown">Всеки работен ден: 8 ч.</div>
+          <div class="stat-sub" id="sumBreakdown">—</div>
         </div>
         <div class="stat">
           <div class="stat-label">Почивни и празнични (0 ч.)</div>
@@ -469,7 +471,7 @@
       return set;
     }
 
-    function generateSchedule(year, month, hoursPerDay, manualOffSet) {
+    function generateSchedule(year, month, targetHours, manualOffSet) {
       const { holidays, compensations } = buildYearCalendarInfo(year);
       const numDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
 
@@ -477,7 +479,6 @@
       const offDates = [];
       const monthHighlights = [];
       let W = 0;
-      let cum = 0;
 
       for (let d = 1; d <= numDays; d++) {
         const dt = new Date(Date.UTC(year, month - 1, d));
@@ -506,28 +507,49 @@
           status = `Почивен ден (${DAYS_BG[wd]})`;
         }
 
-        const hours = kind === "work" ? hoursPerDay : 0;
         if (kind === "work") W++;
         else offDates.push(d);
 
-        cum += hours;
         rows.push({
           day: d,
           dateStr: `${pad2(d)}.${pad2(month)}.${year}`,
           dayName: DAYS_BG[wd],
           kind,
           status,
-          hours,
-          cumulative: cum
+          hours: 0,
+          cumulative: 0
         });
       }
 
-      return { rows, W, offDates, totalHours: cum, hoursPerDay, monthHighlights };
+      const base = W > 0 ? Math.floor(targetHours / W) : 0;
+      const rem = W > 0 ? targetHours % W : 0;
+
+      let cum = 0;
+      let workIdx = 0;
+      for (const r of rows) {
+        if (r.kind === "work") {
+          r.hours = base + (workIdx < rem ? 1 : 0);
+          workIdx++;
+        } else {
+          r.hours = 0;
+        }
+        cum += r.hours;
+        r.cumulative = cum;
+      }
+
+      let breakdown = "Няма работни дни";
+      if (W > 0) {
+        breakdown = rem > 0
+          ? `${rem} раб. дни × ${base + 1} ч. + ${W - rem} раб. дни × ${base} ч.`
+          : `${W} раб. дни × ${base} ч.`;
+      }
+
+      return { rows, W, offDates, totalHours: cum, targetHours, breakdown, monthHighlights };
     }
 
     const monthSelect = document.getElementById("monthSelect");
     const yearInput = document.getElementById("yearInput");
-    const hoursPerDayInput = document.getElementById("hoursPerDay");
+    const targetHoursInput = document.getElementById("targetHours");
     const manualOffInput = document.getElementById("manualOff");
     const scheduleBody = document.getElementById("scheduleBody");
     const toast = document.getElementById("toast");
@@ -548,21 +570,30 @@
     function render() {
       const month = Number(monthSelect.value);
       const year = Math.min(2100, Math.max(2020, Number(yearInput.value) || now.getFullYear()));
-      const hoursPerDay = Math.min(12, Math.max(1, Number(hoursPerDayInput.value) || 8));
+      const targetHours = Math.min(300, Math.max(1, Number(targetHoursInput.value) || 161));
       const numDays = new Date(Date.UTC(year, month, 0)).getUTCDate();
       const manualOffSet = parseManualOff(manualOffInput.value, numDays);
 
-      const res = generateSchedule(year, month, hoursPerDay, manualOffSet);
+      const res = generateSchedule(year, month, targetHours, manualOffSet);
       currentRows = res.rows;
 
+      document.getElementById("pageTitle").textContent =
+        `График на Стефка — ${res.targetHours} ч.`;
+      document.title = `График на Стефка — ${res.targetHours} ч.`;
       document.getElementById("printTitle").textContent =
         `График на Стефка — ${MONTHS_BG[month - 1]} ${year} г. (${res.totalHours} ч. / ${res.W} раб. дни)`;
 
-      document.getElementById("sumTarget").textContent = `${res.totalHours} ч.`;
-      document.getElementById("sumCheck").textContent = `${res.W} раб. дни × ${res.hoursPerDay} ч.`;
+      const sumTargetEl = document.getElementById("sumTarget");
+      sumTargetEl.textContent = `${res.totalHours} ч.`;
+      sumTargetEl.className = res.totalHours === res.targetHours ? "stat-value stat-ok" : "stat-value stat-warn";
+
+      document.getElementById("sumCheck").textContent =
+        res.totalHours === res.targetHours
+          ? `Точно ${res.targetHours} ч. (цел изпълнена)`
+          : `Цел: ${res.targetHours} ч. (няма работни дни)`;
 
       document.getElementById("sumWorkDays").textContent = String(res.W);
-      document.getElementById("sumBreakdown").textContent = `Всеки работен ден: ${res.hoursPerDay} ч.`;
+      document.getElementById("sumBreakdown").textContent = res.breakdown;
 
       document.getElementById("sumOffDays").textContent = String(res.offDates.length);
       document.getElementById("sumOffList").textContent =
@@ -632,7 +663,7 @@
 
     document.getElementById("btnPrint").addEventListener("click", () => window.print());
 
-    [monthSelect, yearInput, hoursPerDayInput, manualOffInput].forEach(el => {
+    [monthSelect, yearInput, targetHoursInput, manualOffInput].forEach(el => {
       el.addEventListener("input", render);
       el.addEventListener("change", render);
     });
